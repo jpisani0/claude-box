@@ -23,7 +23,7 @@ From the repo you want `claude-code` to have access to, run the image with
 docker run -it --rm \
     --cap-drop=ALL \
     --security-opt no-new-privileges \
-    -v claude-home:/home/dev
+    -v claude-home:/home/dev \
     -v "$PWD":/workspace \
     -e CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     docker:1.0
