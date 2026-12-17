@@ -65,9 +65,22 @@ EOF
 run() {
     require_docker
 
-    # Mounting your home directory or / defeats the purpose of the sandbox.
-    if [ "$PWD" = "$HOME" ] || [ "$PWD" = "/" ]; then
-        confirm "You are about to give claude-code access to '$PWD'. Continue?" || exit 1
+    # Mounting / or your home directory defeats the purpose of the sandbox.
+    # Compare resolved paths so a symlink to / or $HOME doesn't slip past.
+    local real_pwd real_home
+    real_pwd="$(pwd -P)"
+    real_home="$(cd "$HOME" 2>/dev/null && pwd -P || echo "$HOME")"
+    if [ "$real_pwd" = "/" ]; then
+        cat >&2 <<EOF
+claude-box: WARNING: the current directory is the root of your file system (/).
+claude-box: Continuing will mount your ENTIRE file system into the container,
+claude-box: giving claude-code access to every file on this computer. That
+claude-box: defeats the whole point of claude-box, which exists to keep
+claude-box: claude-code away from files outside your project.
+EOF
+        confirm "Mount your entire file system anyway?" || die "aborted"
+    elif [ "$real_pwd" = "$real_home" ]; then
+        confirm "You are about to give claude-code access to your whole home directory ('$PWD'). Continue?" || die "aborted"
     fi
 
     if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
