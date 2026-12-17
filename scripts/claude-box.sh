@@ -75,13 +75,22 @@ run() {
         build || die "build failed"
     fi
 
+    # Mount at /workspace/<dir name> instead of plain /workspace. claude-code
+    # keys its per-project memory and history on the working directory, so
+    # this keeps each project's chats separate instead of all sharing one.
+    local name
+    name="$(basename "$PWD")"
+    [ "$PWD" = "/" ] && name="root"
+    local workdir="/workspace/$name"
+
     # exec replaces this script with docker so signals and exit codes pass
     # straight through.
     exec docker run -it --rm \
         --cap-drop=ALL \
         --security-opt no-new-privileges \
         -v "$VOLUME":/home/dev/.claude \
-        -v "$PWD":/workspace \
+        -v "$PWD":"$workdir" \
+        -w "$workdir" \
         -e CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
         "$IMAGE" claude "$@"
 }

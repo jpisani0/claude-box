@@ -51,12 +51,15 @@ docker run -it --rm \
     --cap-drop=ALL \
     --security-opt no-new-privileges \
     -v claude-config:/home/dev/.claude \
-    -v "$PWD":/workspace \
+    -v "$PWD":/workspace/"$(basename "$PWD")" \
+    -w /workspace/"$(basename "$PWD")" \
     -e CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     claude-box
 ```
 
 This will start a container with `claude-code` running with access only to your present working directory. `claude-config` is a docker volume where `claude-code` stores your login, settings, and history that is persistent between containers. 
+
+Your directory is mounted at `/workspace/<name-of-dir>` rather than plain `/workspace` because `claude-code` keeps memory and chat history per working directory. With a unique path per project, `claude --continue`, `/resume` and memory stay separate for each repo. Note that two directories with the same name (e.g. `~/a/app` and `~/b/app`) will share history.
 
 ## Updating
 When this Dockerfile is built into an image, it automatically downloads and installs the current version of `claude-code`. The resulting image will always have that version of `claude-code` installed in it, so to update to a newer version, you will need to rebuild the image with `claude-box rebuild`, or with `docker build --no-cache ...` if you built it manually (without `--no-cache`, docker reuses the cached layer and installs the same version again). You will not need to redo your login, settings, etc. when upgrading to an image with a newer version as all of the data is stored in `claude-config` and can be mounted to new containers.
